@@ -1,0 +1,33 @@
+(function () {
+  const { ic, esc, tgl, badge, donat, batang, garis, hbar, skel, kosong } = UI;
+  KF.registrasi('beranda', function (v) {
+    v.innerHTML = skel(4, 90);
+    let timer = 0;
+    const gambar = (d) => {
+      const s = d.saya || {}, p = s.presensi || {}, q = s.kuota || {}, r = d.ringkasan, rek = p.rekam;
+      let h = '<div class="hero"><div class="row"><div><div class="muted sm">' + esc(UI.hari(p.tanggal || '') + ', ' + tgl(p.tanggal)) + '</div><div class="jam" id="jamH">' + esc(p.jam || '--:--') + '</div></div><div class="sp"></div><div class="tc"><div class="muted sm">Shift</div><div class="b">' + esc((p.shift && p.shift.nama) || '-') + '</div><div class="sm">' + esc(p.shift ? p.shift.jam_masuk + '–' + p.shift.jam_pulang : '') + '</div></div></div>' +
+        '<div class="row" style="margin-top:14px"><div class="sm">' + (p.libur ? 'Hari libur: ' + esc(p.libur) : rek ? 'Masuk ' + esc(rek.jam_masuk) + (rek.jam_pulang ? ' · Pulang ' + esc(rek.jam_pulang) : '') + ' ' : p.dinas ? 'Sedang dinas' : 'Belum presensi hari ini') + '</div><div class="sp"></div>' + (p.bisa === 'masuk' || p.bisa === 'pulang' ? '<a class="btn blok" style="width:auto;background:#fff;color:#1E40AF" href="#/presensi">' + ic('fingerprint') + ' Presensi ' + esc(p.bisa) + '</a>' : '') + '</div></div>';
+      h += '<div class="grid g4" style="margin-top:12px"><div class="stat k-info"><div class="n">' + (q.sisa === undefined ? '-' : q.sisa) + '</div><div class="l">Sisa cuti (hari)</div></div><div class="stat k-ok"><div class="n">' + (s.hadir_bulan || 0) + '</div><div class="l">Hadir bulan ini</div></div><div class="stat k-warn"><div class="n">' + (s.terlambat_bulan || 0) + '</div><div class="l">Terlambat bulan ini</div></div><div class="stat"><div class="n">' + ((s.berjalan && s.berjalan.jumlah) || 0) + '</div><div class="l">Pengajuan berjalan</div></div></div>';
+      if ((s.berjalan && s.berjalan.revisi) > 0) h += '<a class="item" href="#/pengajuan" style="margin-top:12px;border-color:var(--pink)">' + ic('undo') + '<div><div class="t">' + s.berjalan.revisi + ' pengajuan perlu direvisi</div><div class="s">Ketuk untuk memperbaiki dan kirim ulang</div></div></a>';
+      if ((KF.lencana.persetujuan || 0) > 0) h += '<a class="item" href="#/persetujuan" style="margin-top:12px">' + ic('check-square') + '<div><div class="t">' + KF.lencana.persetujuan + ' menunggu persetujuan Anda</div><div class="s">Ketuk untuk memproses</div></div></a>';
+      if (s.jadwal && s.jadwal.length) h += '<div class="sec-h"><h3>Jadwal 3 hari</h3></div><div class="grid g3">' + s.jadwal.map(j => { const sh = j.shift; return '<div class="card" style="padding:12px;border-left:4px solid ' + esc(sh && sh.warna || 'var(--line)') + '"><div class="sm muted">' + esc(UI.hari(j.tanggal) + ', ' + UI.tglPendek(j.tanggal)) + '</div><div class="b">' + esc(sh ? sh.nama : 'Libur') + '</div><div class="sm muted">' + esc(sh && sh.jam_masuk ? sh.jam_masuk + '–' + sh.jam_pulang : '') + '</div></div>'; }).join('') + '</div>';
+      if (s.pengumuman && s.pengumuman.length) h += '<div class="sec-h"><h3>Pengumuman</h3><a href="#/pengumuman" class="sm">Semua</a></div><div class="list">' + s.pengumuman.slice(0, 3).map(a => '<div class="card" style="padding:12px"><div class="b">' + esc(a.judul) + '</div><div class="sm muted" style="margin:2px 0 6px">' + esc(a.oleh) + ' · ' + esc(tgl(a.tgl_tayang)) + '</div><div class="sm">' + esc(String(a.isi).slice(0, 160)) + (a.isi.length > 160 ? '…' : '') + '</div></div>').join('') + '</div>';
+      if (r) {
+        const k = r.komposisi || {};
+        h += '<div class="sec-h"><h2>Ringkasan ' + (r.lingkup === 'perusahaan' ? 'Perusahaan' : 'Tim') + ' Hari Ini</h2><span class="muted sm">' + r.jumlah_karyawan + ' karyawan</span></div>';
+        h += '<div class="grid g4"><div class="stat k-ok"><div class="n">' + k.hadir + '</div><div class="l">Hadir</div></div><div class="stat k-warn"><div class="n">' + k.terlambat + '</div><div class="l">Terlambat</div></div><div class="stat k-info"><div class="n">' + (k.izin + k.cuti + k.dinas) + '</div><div class="l">Izin / Cuti / Dinas</div></div><div class="stat k-bad"><div class="n">' + (k.alpa || 0) + '</div><div class="l">Alpa</div></div></div>';
+        h += '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Komposisi kehadiran</h3>' + donat([{ label: 'Tepat waktu', nilai: k.tepat, warna: '#16A34A' }, { label: 'Terlambat', nilai: k.terlambat, warna: '#F97316' }, { label: 'Luar radius', nilai: k.luar_radius, warna: '#DB2777' }, { label: 'Izin/Cuti', nilai: k.izin + k.cuti, warna: '#2563EB' }, { label: 'Dinas', nilai: k.dinas, warna: '#7C3AED' }, { label: 'Alpa', nilai: k.alpa, warna: '#DC2626' }, { label: 'Belum', nilai: k.belum, warna: '#94A3B8' }], { tengah: k.hadir, sub: 'hadir' }) + '</div>' +
+          '<div class="card"><h3>Kehadiran 7 hari (%)</h3>' + (r.tren && r.tren.length > 1 ? garis(r.tren.map(t => ({ label: UI.tglPendek(t.tanggal), nilai: t.persen })), { maks: 100, satuan: '%' }) : '<p class="muted sm">Data tren muncul setelah rekap harian berjalan.</p>') + '</div></div>';
+        if (r.terlambat_unit && r.terlambat_unit.some(u => u.terlambat)) h += '<div class="card" style="margin-top:12px"><h3>Keterlambatan per unit</h3>' + hbar(r.terlambat_unit.map(u => ({ label: u.unit, nilai: u.terlambat, warna: '#F97316' }))) + '</div>';
+        const pg = r.pengajuan || {}, rows = Object.keys(pg).map(j => '<tr><td>' + esc(j) + '</td><td class="n">' + pg[j].Menunggu + '</td><td class="n">' + pg[j].Disetujui + '</td><td class="n">' + pg[j].Ditolak + '</td><td class="n">' + pg[j].Revisi + '</td></tr>').join('');
+        h += '<div class="card" style="margin-top:12px"><h3>Pengajuan (bulan ini)</h3><div class="tw"><table><tr><th>Jenis</th><th class="n">Menunggu</th><th class="n">Disetujui</th><th class="n">Ditolak</th><th class="n">Revisi</th></tr>' + rows + '</table></div></div>';
+        if (r.cuti_bulan && r.cuti_bulan.some(x => x)) h += '<div class="card" style="margin-top:12px"><h3>Cuti per bulan</h3>' + batang(r.cuti_bulan.map((n, i) => ({ label: UI.BLN[i], nilai: n }))) + '</div>';
+      }
+      v.innerHTML = h;
+    };
+    const tik = () => { const e = document.getElementById('jamH'); if (e && KF.server) { const sk = (Date.now() - KF._t0) / 1000; /* jam server di-update tiap muat */ } };
+    KF.muat(v, () => api.swr('dashboard.get', {}, d => gambar(d)).then(d => { if (d.ringkasan === undefined && !KF.isRole('Karyawan')) { } }));
+    timer = setInterval(() => { if (document.visibilityState === 'visible' && KF.aktif === 'beranda') api('dashboard.get', {}, { segar: true }).then(gambar).catch(() => { }); }, 60000);
+    return () => clearInterval(timer);
+  });
+})();
